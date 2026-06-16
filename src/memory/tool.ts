@@ -2,66 +2,66 @@ import { type ToolDefinition, tool } from "@opencode-ai/plugin";
 import type { Ctx } from "../lib/context";
 import { sanitize } from "../lib/redact";
 
-/** Human-readable connectivity status for the crosmos tool. */
-async function statusText(ctx: Ctx, spaceId: string | null): Promise<string> {
-    try {
-        await ctx.crosmos.health.check();
-        return `crosmos: connected${spaceId ? `, space ${spaceId}` : " (no space resolved)"}.`;
-    } catch {
-        return "crosmos: unreachable (check api key / base url).";
-    }
-}
+const RECALL_DESCRIPTION = `Search crosmos memory for relevant past context. Use proactively before answering anything that may depend on the user's history, preferences, prior decisions, conventions, or earlier sessions — references to past work ("like before", "the usual"), underspecified asks, or preference/convention-dependent tasks. Skip when the answer is already in context or it's a self-contained, generic question.`;
 
-/** Build the provider-agnostic `crosmos` tool: search, add, or status. */
-export function crosmosTool(ctx: Ctx): ToolDefinition {
+const SAVE_DESCRIPTION = `Save a durable, distilled fact to crosmos so it persists across sessions. Routine conversation is already captured automatically — use this for high-signal, user-specific, non-obvious facts: a preference, a decision and its rationale, a project convention, an identity/context fact, a correction, or a reusable gotcha. Write one atomic, self-contained note (use names, not pronouns) prefixed with exactly one of [PREFERENCE], [DECISION], [CONVENTION], [CORRECTION], or [NOTE]. Skip transient task details, secrets, anything derivable from the repo, and your own suggestions.`;
+
+/** Build the proactive `crosmos_recall` tool: search memory before answering. */
+export function recallTool(ctx: Ctx): ToolDefinition {
     return tool({
-        description:
-            "Persistent project memory (crosmos). mode 'search' recalls facts, 'add' saves a fact, 'status' checks connectivity.",
+        description: RECALL_DESCRIPTION,
         args: {
-            mode: tool.schema.enum(["search", "add", "status"]),
-            query: tool.schema.string().optional().describe("search text for mode=search"),
-            content: tool.schema.string().optional().describe("fact to remember for mode=add"),
+            query: tool.schema.string().describe("what to recall, as a compact search query"),
         },
         async execute(args) {
             const spaceId = await ctx.spaceId();
-            if (args.mode === "status") return statusText(ctx, spaceId);
             if (!spaceId) return "crosmos: no memory space configured.";
 
-            if (args.mode === "add") {
-                const content = sanitize((args.content ?? "").trim());
-                if (!content) return "crosmos: nothing to save.";
-
-                const git = await ctx.git();
-                await ctx.crosmos.sources.ingest({
-                    space_id: spaceId,
-                    sources: [
-                        {
-                            content,
-                            content_type: "text",
-                            meta: {
-                                source: "opencode",
-                                type: "manual_save",
-                                project: git.project,
-                                repo: git.repo,
-                                branch: git.branch,
-                            },
-                        },
-                    ],
-                });
-                return "crosmos: saved.";
-            }
-
-            const query = (args.query ?? "").trim();
+            const query = args.query.trim();
             if (!query) return "crosmos: provide a query to search.";
 
-            const res = await ctx.crosmos.search.hybrid({
-                space_id: spaceId,
-                query,
-                limit: 10,
-                include_source: true,
-            });
+            const res = await ctx.crosmos.search.hybrid(
+                { space_id: spaceId, query, limit: 10, include_source: true },
+                { timeout: 5000, maxRetries: 0 }
+            );
             if (!res.candidates.length) return "crosmos: no memories found.";
             return res.candidates.map((c) => `- ${c.content.trim()}`).join("\n");
+        },
+    });
+}
+
+/** Build the proactive `crosmos_save` tool: persist a distilled, durable fact. */
+export function saveTool(ctx: Ctx): ToolDefinition {
+    return tool({
+        description: SAVE_DESCRIPTION,
+        args: {
+            content: tool.schema.string().describe("one atomic, self-contained fact to remember"),
+        },
+        async execute(args) {
+            const spaceId = await ctx.spaceId();
+            if (!spaceId) return "crosmos: no memory space configured.";
+
+            const content = sanitize(args.content.trim());
+            if (!content) return "crosmos: nothing to save.";
+
+            const git = await ctx.git();
+            await ctx.crosmos.sources.ingest({
+                space_id: spaceId,
+                sources: [
+                    {
+                        content,
+                        content_type: "text",
+                        meta: {
+                            source: "opencode",
+                            type: "manual_save",
+                            project: git.project,
+                            repo: git.repo,
+                            branch: git.branch,
+                        },
+                    },
+                ],
+            });
+            return "crosmos: saved.";
         },
     });
 }

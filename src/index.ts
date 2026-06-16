@@ -4,7 +4,7 @@ import { loadConfig } from "./lib/config";
 import { createContext } from "./lib/context";
 import { captureSession } from "./memory/capture";
 import { injectRecall } from "./memory/recall";
-import { crosmosTool } from "./memory/tool";
+import { recallTool, saveTool } from "./memory/tool";
 
 /** opencode-crosmos: recall on session start, capture on idle, on-demand `crosmos` tool. */
 export const CrosmosPlugin: Plugin = async (input, options) => {
@@ -22,7 +22,7 @@ export const CrosmosPlugin: Plugin = async (input, options) => {
             if (event.type === "session.idle")
                 await captureSession(ctx, event.properties.sessionID);
         },
-        tool: { crosmos: crosmosTool(ctx) },
+        tool: { crosmos_recall: recallTool(ctx), crosmos_save: saveTool(ctx) },
     };
 };
 
