@@ -5,10 +5,11 @@ import { beginCapture, endCapture, getCursor, setCursor } from "../lib/sessions"
 
 const MIN_WORDS = 4;
 
-/** Join the text parts of a message into a single string. */
+/** Join a message's real text parts, excluding our own injected (synthetic) parts. */
 function textOf(parts: Part[]): string {
     return parts
         .filter((p): p is Extract<Part, { type: "text" }> => p.type === "text")
+        .filter((p) => !p.synthetic && !p.ignored)
         .map((p) => p.text)
         .join("\n")
         .trim();
@@ -41,13 +42,21 @@ export async function captureSession(ctx: Ctx, sessionID: string): Promise<void>
         if (wordCount(messages) < MIN_WORDS) return;
 
         const git = await ctx.git();
-        await ctx.crosmos.conversations.ingest({
-            space_id: spaceId,
-            session_id: sessionID,
-            session_date: new Date().toISOString(),
-            messages,
-            meta: { source: "opencode", project: git.project, repo: git.repo, branch: git.branch },
-        });
+        await ctx.crosmos.conversations.ingest(
+            {
+                space_id: spaceId,
+                session_id: sessionID,
+                session_date: new Date().toISOString(),
+                messages,
+                meta: {
+                    source: "opencode",
+                    project: git.project,
+                    repo: git.repo,
+                    branch: git.branch,
+                },
+            },
+            { timeout: 10000, maxRetries: 1 }
+        );
 
         const last = items[items.length - 1];
         if (last) setCursor(sessionID, last.info.id);

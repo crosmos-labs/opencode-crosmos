@@ -6,12 +6,20 @@ const LIMIT = 6;
 const RECENCY_BIAS = 0.6;
 const MAX_MEMORY_CHARS = 600;
 
-/** Compose a recall query from project, branch, and recent commit subjects. */
-function buildQuery(project: string, branch: string, commits: string[]): string {
-    return ["recent work, decisions, and context", project, branch, ...commits]
-        .filter(Boolean)
+/** Join the user's own text parts of a message (ignores injected/synthetic parts). */
+function userText(parts: Part[]): string {
+    return parts
+        .filter((p): p is Extract<Part, { type: "text" }> => p.type === "text")
+        .filter((p) => !p.synthetic && !p.ignored)
+        .map((p) => p.text)
         .join(" ")
-        .slice(0, 1000);
+        .trim();
+}
+
+/** Compose a recall query from the user's ask plus project, branch, and recent commits. */
+function buildQuery(ask: string, project: string, branch: string, commits: string[]): string {
+    const lead = ask || "recent work, decisions, and context";
+    return [lead, project, branch, ...commits].filter(Boolean).join(" ").slice(0, 1000);
 }
 
 /** Truncate text to a max length with an ellipsis. */
@@ -45,16 +53,21 @@ export async function injectRecall(
     const spaceId = await ctx.spaceId();
     if (!spaceId) return;
 
+    const ask = userText(output.parts);
+
     try {
         const git = await ctx.git();
-        const res = await ctx.crosmos.search.hybrid({
-            space_id: spaceId,
-            query: buildQuery(git.project, git.branch, git.commits),
-            limit: LIMIT,
-            recency_bias: RECENCY_BIAS,
-            diversify: true,
-            include_source: false,
-        });
+        const res = await ctx.crosmos.search.hybrid(
+            {
+                space_id: spaceId,
+                query: buildQuery(ask, git.project, git.branch, git.commits),
+                limit: LIMIT,
+                recency_bias: RECENCY_BIAS,
+                diversify: true,
+                include_source: false,
+            },
+            { timeout: 5000, maxRetries: 0 }
+        );
 
         const block = formatBlock(res.candidates);
         if (!block) return;
