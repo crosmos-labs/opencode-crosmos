@@ -4,6 +4,9 @@ const SECRET_PATTERNS: RegExp[] = [
     /\b(?:csk|sk|pk)_[A-Za-z0-9._-]{16,}\b/g,
     /\b[A-Za-z0-9._%+-]+:[A-Za-z0-9._~+/=-]{20,}@/g,
     /\b[A-Z0-9_]*(?:API[_-]?KEY|TOKEN|SECRET|PASSWORD|PASSWD)[A-Z0-9_]*\s*[:=]\s*["']?[^"'\s]{8,}["']?/gi,
+    /\bAKIA[0-9A-Z]{16}\b/g,
+    /\bgh[pousr]_[A-Za-z0-9]{36,}\b/g,
+    /\beyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,
 ];
 
 const PRIVATE_BLOCK = /<private>[\s\S]*?<\/private>/gi;
