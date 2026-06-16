@@ -11,9 +11,9 @@
 <br>
 
 You don't manage memory. You use opencode normally — relevant context is recalled when a session
-starts, and your conversations are saved automatically. Nothing to remember, nothing to type. It
-works the same whichever provider or model you're on, because the plugin makes no model calls of
-its own.
+starts, your conversations are saved automatically, and the agent proactively recalls and saves
+durable facts as it works. Nothing to remember, nothing to type. It works the same whichever
+provider or model you're on, because the plugin makes no model calls of its own.
 
 ## Requirements
 
@@ -75,11 +75,11 @@ open** — memory being unavailable never blocks your session, and secrets never
 | --- | --- | --- |
 | `chat.message` | the first message of a session | recalls relevant memories and injects them |
 | `event` → `session.idle` | the session goes idle | captures new conversation turns and saves them |
-| `tool` → `crosmos` | when the agent calls it | searches, saves, or reports status on demand |
+| `tool` → `crosmos_recall` / `crosmos_save` | when the agent decides it needs memory | proactively recalls context, or saves a durable fact — without being asked |
 
-- **Recall** — when a session starts, the most relevant memories for your project (name, branch, recent commits) are pulled in silently.
+- **Recall** — on the first message, memories relevant to your project and your ask (name, branch, recent commits, and your prompt) are pulled in silently.
 - **Capture** — as a session progresses, new turns are saved to crosmos automatically, secret-redacted and deduped per turn.
-- **`crosmos` tool** — the agent can recall or save on demand: `search` to look something up, `add` to save a fact, `status` to check the connection.
+- **Proactive tools** — the agent uses `crosmos_recall` on its own before answering anything that depends on past context, and `crosmos_save` to record durable, user-specific facts (preferences, decisions, conventions, corrections) as they surface — not just when you ask.
 
 ## CLI commands
 
