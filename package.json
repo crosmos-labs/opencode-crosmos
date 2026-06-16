@@ -1,0 +1,56 @@
+{
+    "name": "@crosmos/opencode",
+    "version": "0.1.0",
+    "description": "automatic, persistent memory for opencode, powered by crosmos",
+    "type": "module",
+    "main": "./dist/index.js",
+    "exports": {
+        ".": "./dist/index.js"
+    },
+    "bin": {
+        "crosmos-opencode": "./dist/cli.js"
+    },
+    "files": [
+        "dist",
+        "README.md"
+    ],
+    "packageManager": "bun@1.2.21",
+    "engines": {
+        "bun": ">=1.2"
+    },
+    "author": {
+        "name": "Crosmos",
+        "email": "support@crosmos.dev"
+    },
+    "homepage": "https://crosmos.dev",
+    "repository": "https://github.com/crosmos-labs/opencode-crosmos",
+    "license": "MIT",
+    "keywords": [
+        "opencode",
+        "plugin",
+        "crosmos",
+        "memory",
+        "context"
+    ],
+    "scripts": {
+        "build": "bun build ./src/index.ts ./src/cli.ts --outdir dist --target node --format esm --packages external",
+        "lint": "biome check",
+        "format": "biome check --write",
+        "typecheck": "tsc --noEmit",
+        "prepare": "bun run build",
+        "prepublishOnly": "bun run typecheck && bun run build"
+    },
+    "dependencies": {
+        "crosmos": "^0.1.0",
+        "jsonc-parser": "^3.3.1"
+    },
+    "peerDependencies": {
+        "@opencode-ai/plugin": "*"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "^2.5.0",
+        "@opencode-ai/plugin": "latest",
+        "@types/node": "^25.9.3",
+        "typescript": "^5.6.0"
+    }
+}
