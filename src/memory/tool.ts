@@ -22,9 +22,10 @@ export function recallTool(ctx: Ctx): ToolDefinition {
 
             const res = await ctx.crosmos.search.hybrid(
                 { space_id: spaceId, query, limit: 10, include_source: true },
-                { timeout: 5000, maxRetries: 0 }
+                { timeout: 16000 }
             );
             if (!res.candidates.length) return "crosmos: no memories found.";
+
             return res.candidates.map((c) => `- ${c.content.trim()}`).join("\n");
         },
     });

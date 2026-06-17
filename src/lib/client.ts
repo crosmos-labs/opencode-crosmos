@@ -7,6 +7,5 @@ export function createClient(config: CrosmosConfig): Crosmos | null {
     return new Crosmos({
         apiKey: config.apiKey,
         baseURL: config.baseUrl,
-        maxRetries: 1,
     });
 }

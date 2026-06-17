@@ -55,7 +55,7 @@ export async function captureSession(ctx: Ctx, sessionID: string): Promise<void>
                     branch: git.branch,
                 },
             },
-            { timeout: 10000, maxRetries: 1 }
+            { timeout: 5000 }
         );
 
         const last = items[items.length - 1];
