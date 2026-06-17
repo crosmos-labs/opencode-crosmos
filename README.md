@@ -10,10 +10,11 @@
 
 <br>
 
-You don't manage memory. You use opencode normally — relevant context is recalled when a session
-starts, your conversations are saved automatically, and the agent proactively recalls and saves
-durable facts as it works. Nothing to remember, nothing to type. It works the same whichever
-provider or model you're on, because the plugin makes no model calls of its own.
+You don't manage memory. You use opencode normally — at the start of a session the agent loads
+your project's stored context, your conversations are saved automatically, and it recalls and
+saves durable facts proactively as it works. Nothing to remember, nothing to type, and your first
+message never waits on memory. It works the same whichever provider or model you're on, because
+the plugin makes no model calls of its own.
 
 ## Requirements
 
@@ -66,20 +67,20 @@ no-op, so opencode is never affected.
 
 ## How it works
 
-No magic. The plugin is a single in-process module that hooks three opencode events and talks to
+No magic. The plugin is a single in-process module that uses three opencode hooks and talks to
 crosmos over the `crosmos` sdk. Fact extraction and retrieval happen server-side, so the plugin
 itself makes **no model calls** and behaves identically across providers. Everything **fails
 open** — memory being unavailable never blocks your session, and secrets never leave your machine.
 
 | hook | runs on | does |
 | --- | --- | --- |
-| `chat.message` | the first message of a session | recalls relevant memories and injects them |
+| `chat.message` | the first message of a session | injects a one-time, non-blocking directive telling the agent to load the project's memory |
 | `event` → `session.idle` | the session goes idle | captures new conversation turns and saves them |
-| `tool` → `crosmos_recall` / `crosmos_save` | when the agent decides it needs memory | proactively recalls context, or saves a durable fact — without being asked |
+| `tool` → `crosmos_recall` / `crosmos_save` | when the agent decides it needs memory | recalls context, or saves a durable fact — proactively, without being asked |
 
-- **Recall** — on the first message, memories relevant to your project and your ask (name, branch, recent commits, and your prompt) are pulled in silently.
+- **Recall** — at the start of a session the agent loads your project's profile (conventions, decisions, coding preferences) by calling `crosmos_recall`, and recalls again on its own whenever a request depends on past context. It runs as a visible tool step, so your **first message never waits on memory**.
 - **Capture** — as a session progresses, new turns are saved to crosmos automatically, secret-redacted and deduped per turn.
-- **Proactive tools** — the agent uses `crosmos_recall` on its own before answering anything that depends on past context, and `crosmos_save` to record durable, user-specific facts (preferences, decisions, conventions, corrections) as they surface — not just when you ask.
+- **Proactive save** — the agent records durable, user-specific facts (preferences, decisions, conventions, corrections) with `crosmos_save` as they surface — not just when you ask.
 
 ## CLI commands
 
