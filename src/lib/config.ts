@@ -21,7 +21,7 @@ export function loadConfig(options?: Record<string, unknown>): CrosmosConfig {
 
     return {
         apiKey: str(o.apiKey) ?? str(env.CROSMOS_API_KEY) ?? str(creds.api_key),
-        baseUrl: str(o.baseUrl) ?? str(env.CROSMOS_BASE_URL) ?? str(creds.base_url),
+        baseUrl: str(o.baseUrl) ?? str(env.CROSMOS_API_BASE_URL) ?? str(creds.base_url),
         spaceId: str(o.spaceId) ?? str(env.CROSMOS_SPACE_ID),
         spaceName: str(o.spaceName) ?? str(env.CROSMOS_SPACE_NAME),
     };

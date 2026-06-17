@@ -99,7 +99,7 @@ file. All are optional except the api key.
 | option | env | purpose |
 | --- | --- | --- |
 | `apiKey` | `CROSMOS_API_KEY` | api key (`csk_…`) |
-| `baseUrl` | `CROSMOS_BASE_URL` | api base url (default `https://api.crosmos.dev`) |
+| `baseUrl` | `CROSMOS_API_BASE_URL` | api base url (default `https://api.crosmos.dev`) |
 | `spaceId` | `CROSMOS_SPACE_ID` | pin a memory space by id |
 | `spaceName` | `CROSMOS_SPACE_NAME` | resolve a memory space by name |
 
