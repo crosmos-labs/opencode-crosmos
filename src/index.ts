@@ -1,9 +1,10 @@
+import { basename } from "node:path";
 import type { Plugin } from "@opencode-ai/plugin";
 import { createClient } from "./lib/client";
 import { loadConfig } from "./lib/config";
 import { createContext } from "./lib/context";
 import { captureSession } from "./memory/capture";
-import { injectRecall } from "./memory/recall";
+import { injectSessionDirective } from "./memory/policy";
 import { recallTool, saveTool } from "./memory/tool";
 
 /** opencode-crosmos: recall on session start, capture on idle, on-demand `crosmos` tool. */
@@ -16,7 +17,7 @@ export const CrosmosPlugin: Plugin = async (input, options) => {
 
     return {
         "chat.message": async (msg, output) => {
-            await injectRecall(ctx, msg, output);
+            injectSessionDirective(msg, output, basename(ctx.directory));
         },
         event: async ({ event }) => {
             if (event.type === "session.idle")
